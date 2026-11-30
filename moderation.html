@@ -134,7 +134,7 @@ textarea.input { height: auto; min-height: 84px; border-radius: var(--radius-md)
 <script src="vendor/supabase.js"></script>
 <script src="config.js?v=8"></script>
 <script src="data.js?v=8"></script>
-<script src="api.js?v=11"></script>
+<script src="api.js?v=12"></script>
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
@@ -147,7 +147,7 @@ textarea.input { height: auto; min-height: 84px; border-radius: var(--radius-md)
     { id: 'S-2044', state: 'pending', status: 'missing', species: 'Other', exoticType: 'Bird', name: 'Rio', breed: 'African grey parrot', size: 'Small', sex: 'Male', colours: [], color: 'Grey with red tail', collar: false, chipped: true, area: 'Paphos — Tala', district: 'Paphos', postcode: '', date: '2026-10-07', submitted: '2026-10-09T08:31:00', photos: 0, desc: 'Escaped from an open window yesterday evening. Talks, says his name and whistles. Ringed on left leg.', contact: 'Helen · 99 870 552', accountAge: '1 year', priorListings: 0 },
     { id: 'S-2045', state: 'pending', status: 'found', species: 'Dog', name: '', breed: 'Mixed breed', size: 'Small', sex: 'Male', colours: ['Brown'], color: 'Brown', collar: false, chipped: false, area: 'Famagusta — Sotira', district: 'Famagusta', postcode: '5390', date: '2026-10-09', submitted: '2026-10-09T09:20:00', photos: 1, desc: 'Small brown puppy found by the road this morning, maybe 3 months. At our house for now, call 99 001 223.', contact: 'Maria · 99 001 223', accountAge: '6 months', priorListings: 2, phoneInDesc: true }
   ];
-  var TABS = [['pending', 'Pending'], ['changes', 'Changes requested'], ['approved', 'Approved'], ['rejected', 'Rejected']];
+  var TABS = [['pending', 'Pending'], ['changes', 'Changes requested'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['stale', 'Over 60 days']];
   var LABEL = { missing: 'Missing', found: 'Found', adoption: 'For adoption' };
   var TAG = { missing: 'tag-accent', found: 'tag-accent-2', adoption: 'tag-accent-2' };
   var tab = 'pending', sel = null, last = null;
@@ -211,11 +211,12 @@ textarea.input { height: auto; min-height: 84px; border-radius: var(--radius-md)
     var desc = it.desc.replace(/(price|negotiable|papers|whatsapp|\d{2} \d{3} \d{3})/gi, '<mark>$1</mark>');
     var dupe = it.dupeOf ? window.PETS.find(function(p){ return p.id === it.dupeOf; }) : null;
     var pending = it.state === 'pending' || it.state === 'changes';
+    var stale = it.state === 'stale';
     var ph = []; for (var i = 0; i < 3; i++) ph.push(i < it.photos ? '<a href="' + ((it.photoUrls && it.photoUrls[i]) || 'assets/photo.jpg') + '" target="_blank"><img src="' + ((it.photoUrls && it.photoUrls[i]) || 'assets/photo.jpg') + '" alt="Submitted photo ' + (i+1) + '"></a>' : '<div class="ph-empty">' + (i === 0 ? 'No photo' : '') + '</div>');
 
     $('review').innerHTML =
       '<div class="rv-head"><div><h2>' + title(it) + ' <span class="tag ' + TAG[it.status] + '">' + LABEL[it.status] + '</span></h2>' +
-      '<div class="m">' + it.id + ' · submitted ' + ago(it.submitted) + ' · ' + it.priorListings + ' previous listing' + (it.priorListings === 1 ? '' : 's') + '</div></div>' +
+      '<div class="m">' + it.id + (stale ? ' · live since ' + ago(it.submitted) : ' · submitted ' + ago(it.submitted)) + ' · ' + it.priorListings + ' previous listing' + (it.priorListings === 1 ? '' : 's') + '</div></div>' +
       (it.state !== 'pending' ? '<span class="tag tag-neutral">' + TABS.find(function(t){ return t[0] === it.state; })[1] + '</span>' : '') + '</div>' +
       '<div class="rv-body"><div class="rv-main">' +
         '<div class="photos">' + ph.join('') + '</div>' +
@@ -224,7 +225,11 @@ textarea.input { height: auto; min-height: 84px; border-radius: var(--radius-md)
       '</div><div class="rv-side">' +
         '<div><span class="lbl">Automatic checks</span><ul class="checks">' + checks(it).map(function(c){ return '<li>' + icon(c[0]) + '<span>' + c[1] + '</span></li>'; }).join('') + '</ul></div>' +
         (dupe ? '<div><span class="lbl">Possible match</span><a class="dupe" href="listing.html?id=' + dupe.id + '" target="_blank"><img src="' + dupe.photo + '" alt=""><span><b>' + (dupe.name === 'Unnamed' ? dupe.color : dupe.name) + '</b><br>' + dupe.area + ' · live</span></a></div>' : '') +
-        (pending ?
+        (stale ?
+          '<div><span class="lbl">Still needed?</span><p style="margin:0;font-size:14px;line-height:1.5">This listing has been live for ' + it.liveDays + ' days. The poster gave no email address, so we can’t ask them automatically. Call them on the number under Details if you can, then decide.</p></div>' +
+          '<div class="acts"><button class="btn btn-primary" type="button" data-act="keep">Keep for another ' + (it.status === 'adoption' ? 90 : 60) + ' days</button><button class="btn btn-danger" type="button" data-act="close">Close listing</button></div>' +
+          '<div class="kbd">Closing hides it from the map. The poster can reopen it from their account.</div>'
+        : pending ?
           '<div><label class="lbl" for="note">Note to poster</label><textarea class="input" id="note" placeholder="Required for “Request changes” and “Reject”. Shown to the poster in their account."></textarea></div>' +
           '<div><label class="lbl" for="reason">Reject reason</label><select class="input" id="reason"><option>Duplicate listing</option><option>Selling animals</option><option>Not a pet / spam</option><option>Offensive content</option><option>Other</option></select></div>' +
           '<div class="acts"><button class="btn btn-primary" type="button" data-act="approved">Approve and publish</button><button class="btn btn-secondary" type="button" data-act="changes">Request changes</button><button class="btn btn-danger" type="button" data-act="rejected">Reject</button></div>' +
@@ -236,6 +241,13 @@ textarea.input { height: auto; min-height: 84px; border-radius: var(--radius-md)
   }
 
   function act(it, to){
+    if (it.state === 'stale') {
+      var sl = visible(), si = sl.indexOf(it);
+      it.state = 'done'; last = null;
+      API.moderateStale(it.id, to).catch(function(e){ it.state = 'stale'; render(); alert('Could not save: ' + e.message); });
+      var srest = visible(); sel = srest.length ? (srest[Math.min(si, srest.length - 1)] || srest[0]).id : null;
+      toast((to === 'keep' ? 'Kept: ' : 'Closed: ') + title(it), true); render(); return;
+    }
     var note = $('note') ? $('note').value.trim() : '';
     if ((to === 'changes' || to === 'rejected') && !note) { $('note').focus(); $('note').setAttribute('placeholder', 'Add a short note so the poster knows what to fix.'); $('note').style.borderColor = '#a8361f'; return; }
     var list = visible(), idx = list.indexOf(it);
@@ -252,7 +264,7 @@ textarea.input { height: auto; min-height: 84px; border-radius: var(--radius-md)
   }
 
   var tt;
-  function toast(msg){ $('toast-msg').textContent = msg; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(function(){ $('toast').classList.remove('on'); }, 4000); }
+  function toast(msg, noUndo){ $('undo').style.display = noUndo ? 'none' : ''; $('toast-msg').textContent = msg; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(function(){ $('toast').classList.remove('on'); }, 4000); }
   $('undo').onclick = function(){ if (last) { if (API.live) API.moderate(last.it.id, last.from).catch(function(e){ alert('Could not undo: ' + e.message); }); last.it.state = last.from; tab = last.from; sel = last.it.id; last = null; $('toast').classList.remove('on'); render(); } };
 
   function render(){
@@ -268,7 +280,7 @@ textarea.input { height: auto; min-height: 84px; border-radius: var(--radius-md)
     var list = visible(), i = list.findIndex(function(x){ return x.id === sel; });
     if (e.key === 'j' && i < list.length - 1) { sel = list[i + 1].id; render(); }
     if (e.key === 'k' && i > 0) { sel = list[i - 1].id; render(); }
-    if (e.key === 'a' && list[i] && list[i].state !== 'approved') act(list[i], 'approved');
+    if (e.key === 'a' && list[i] && list[i].state !== 'approved' && list[i].state !== 'stale') act(list[i], 'approved');
   });
   $('ftype').onchange = render; $('fsort').onchange = render;
   function toItem(p){
@@ -298,7 +310,14 @@ textarea.input { height: auto; min-height: 84px; border-radius: var(--radius-md)
     if (!u || u.is_anonymous) return gate('Please <a href="account.html">sign in</a> with a moderator account.');
     return API.isModerator().then(function(ok){
       if (!ok) return gate('Your account is not a moderator.');
-      return API.moderationQueue().then(function(rows){ ITEMS = rows.map(toItem); render(); });
+      return Promise.all([API.moderationQueue(), API.moderationStale()]).then(function(r){
+        ITEMS = r[0].map(toItem).concat(r[1].map(function(p){
+          var it = toItem(p), since = p.renewedAt || p.reviewedAt || p.createdAt;
+          it.state = 'stale'; it.submitted = since; it.liveDays = Math.round((NOW - new Date(since)) / 864e5);
+          return it;
+        }));
+        render();
+      });
     });
   }).catch(function(e){ gate('Could not load the queue: ' + API.esc(e.message)); });
 })();

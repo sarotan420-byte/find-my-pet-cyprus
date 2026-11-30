@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Your listing check-in — Find My Pet Cyprus</title>
+<script src="./ds-base.js"></script>
+<link rel="stylesheet" href="site.css?v=13" />
+<script src="i18n.js?v=10"></script>
+<style>
+:root { --edge: clamp(16px, 4vw, 48px); --white: #fff; }
+body { margin: 0; background: var(--white); text-wrap: pretty; }
+.nav { padding-inline: max(var(--edge), calc((100% - 1320px) / 2 + var(--edge))); position: sticky; top: 0; z-index: 1000; background: rgba(255,255,255,.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--color-neutral-200); }
+.nav .links { display: flex; gap: var(--space-4); margin-right: auto; margin-left: var(--space-4); }
+.nav .links a, .nav .actions > a:not(.btn) { color: var(--color-text); text-decoration: none; }
+.nav .links a[aria-current] { color: var(--color-accent-700); font-weight: 600; }
+.nav .actions { display: flex; align-items: center; gap: var(--space-3); }
+@media (max-width: 720px) { .nav .links { display: none; } }
+.wrap { max-width: 560px; margin: 0 auto; padding: calc(2 * var(--space-6)) var(--edge) calc(4 * var(--space-6)); }
+.chk { display: flex; flex-direction: column; gap: var(--space-4); }
+.chk h1 { font-family: var(--font-heading); font-weight: var(--font-heading-weight); font-size: clamp(26px, 5vw, 32px); line-height: 1.15; margin: 0; text-wrap: balance; }
+.chk p { margin: 0; font-size: 15.5px; line-height: 1.55; }
+.pet { display: flex; gap: var(--space-3); align-items: center; border: 1px solid var(--color-neutral-200); border-radius: var(--radius-lg); padding: var(--space-3); }
+.pet img { width: 72px; height: 72px; border-radius: var(--radius-md); object-fit: cover; flex: none; }
+.pet .nm { font-family: var(--font-heading); font-size: 18px; }
+.pet .ar { font-size: 13.5px; color: color-mix(in srgb, var(--color-text) 65%, transparent); margin-top: 2px; }
+.acts { display: flex; flex-direction: column; gap: 10px; }
+.acts .btn { min-height: 48px; justify-content: center; }
+.done { background: var(--color-accent-2-100); color: var(--color-accent-2-900); border-radius: var(--radius-lg); padding: var(--space-4); font-size: 15.5px; }
+.done.warn { background: var(--color-accent-100); color: var(--color-accent-800); }
+.after { display: flex; gap: 10px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-brand" href="index.html" style="text-decoration:none;color:inherit">Find My Pet Cyprus</a>
+  <span class="links">
+    <a href="missing.html">Missing pets</a>
+    <a href="found.html">Found pets</a>
+    <a href="adopt.html">Adopt</a>
+    <a href="vets.html">Vets &amp; help</a>
+    <a href="index.html">Map</a>
+  </span>
+  <span class="actions">
+    <a class="lang-switch" href="el/renew.html" lang="el" hreflang="el" title="Ελληνικά">ΕΛ</a>
+    <a href="account.html">Your account</a>
+    <a href="submit.html" class="btn btn-primary nav-cta"><span class="full">Report a pet</span><span class="short">Report</span></a>
+  </span>
+</nav>
+
+<main class="wrap">
+  <div class="chk" id="chk" aria-live="polite"><p id="loading">Loading…</p></div>
+</main>
+
+<footer class="site-foot">
+  <div class="foot-in">
+    <div><b>Find My Pet Cyprus</b><span>Free community website for lost, found and adoptable pets across Cyprus. Every listing is checked by a moderator.</span></div>
+    <nav aria-label="Pets by district"><h2>Pets by district</h2><ul>
+      <li><a href="area/nicosia.html">Nicosia</a></li><li><a href="area/limassol.html">Limassol</a></li><li><a href="area/larnaca.html">Larnaca</a></li>
+      <li><a href="area/paphos.html">Paphos</a></li><li><a href="area/famagusta.html">Famagusta</a></li><li><a href="area/kyrenia.html">Kyrenia</a></li>
+    </ul></nav>
+    <nav aria-label="Site links"><h2>Find My Pet Cyprus</h2><ul>
+      <li><a href="submit.html">Report a missing or found pet</a></li><li><a href="lost-pet-guide.html">What to do if you lose your pet</a></li><li><a href="found-pet-guide.html">What to do if you find a pet</a></li><li><a href="vets.html">Vets, shelters and rescue groups</a></li><li><a href="supporters.html">Supporters</a></li><li class="support-link" hidden><a href="supporters.html#support" target="_blank" rel="noopener">Support the site</a></li><li><a href="adopt.html">Pets for adoption</a></li>
+      <li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms of use</a></li><li><a href="account.html">Your account</a></li>
+    </ul></nav>
+    <p class="foot-note">© 2026 Find My Pet Cyprus · No advertising or tracking cookies · This site does not replace reporting to a vet.</p>
+  </div>
+</footer>
+<div class="studio-band"><div class="studio-in"><span class="studio-dot" aria-hidden="true"></span><span>A community project by</span> <a href="https://www.copacabana.space" target="_blank" rel="noopener">copacabana.space creative studio</a><span class="studio-arr" aria-hidden="true">↗</span></div></div>
+
+<script src="vendor/supabase.js"></script>
+<script src="config.js?v=8"></script>
+<script src="data.js?v=8"></script>
+<script src="api.js?v=12"></script>
+<script>
+(function(){
+  var box = document.getElementById('chk');
+  var q = new URLSearchParams(location.search);
+  var token = q.get('t'), pick = q.get('a') === 'home' ? 'home' : 'renew';
+  var KEEP = { missing: 'Still missing, keep it up', found: 'Still looking, keep it up', adoption: 'Still available, keep it up' };
+  var HOME = { missing: 'Found, they’re home', found: 'Owner found', adoption: 'Adopted' };
+  var ASK  = { missing: 'Is your pet still missing?', found: 'Are you still looking for the owner?', adoption: 'Is this pet still looking for a home?' };
+  var acc = '<a class="btn btn-secondary" href="' + lp('account.html') + '">' + t('Go to your account') + '</a>';
+
+  function used(){
+    box.innerHTML = '<h1>' + t('Your listing check-in') + '</h1><div class="done warn">' + t('This link has already been used or has expired.') + ' ' + t('You can still manage your listings from your account.') + '</div><div class="after">' + acc + '</div>';
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(token || '')) return used();
+
+  API.checkInfo(token).then(function(info){
+    if (!info) return used();
+    var p = { name: info.name ? API.esc(info.name) : 'Unnamed', color: API.esc(info.color || (info.colours || []).join(' & ')) || '—', exoticType: API.esc(info.exotic_type), species: info.species, status: info.status };
+    var st = KEEP[info.status] ? info.status : 'missing';
+    var pet = '<div class="pet"><img src="' + API.esc(info.photo || 'assets/photo.jpg') + '" alt=""><div><div class="nm">' + API.petTitle(p) + '</div><div class="ar">' + t(info.district) + ' — ' + API.esc(info.area) + '</div></div></div>';
+    if (info.closed && info.closed_reason !== 'expired') {
+      box.innerHTML = '<h1>' + t('Your listing check-in') + '</h1>' + pet + '<div class="done warn">' + t('This listing was closed by you. To put it back on the map, reopen it from your account.') + '</div><div class="after">' + acc + '</div>';
+      return;
+    }
+    var lede = info.closed ? t('Your listing closed because we didn’t hear back. Keeping it up puts it back on the map.')
+                           : t('Your listing has been up for {n} days. Let us know if it’s still needed. If we don’t hear back within 14 days of our email, it closes by itself.', { n: info.days });
+    var keep = '<button class="btn ' + (pick === 'renew' ? 'btn-primary' : 'btn-secondary') + '" type="button" data-a="renew">' + t(KEEP[st]) + '</button>';
+    var home = '<button class="btn ' + (pick === 'home' ? 'btn-primary' : 'btn-secondary') + '" type="button" data-a="home">' + t(HOME[st]) + '</button>';
+    box.innerHTML = '<h1>' + t(ASK[st]) + '</h1>' + pet + '<p>' + lede + '</p><div class="acts">' + (pick === 'home' ? home + keep : keep + home) + '</div>';
+    box.querySelectorAll('[data-a]').forEach(function(b){
+      b.onclick = function(){
+        box.querySelectorAll('button').forEach(function(x){ x.disabled = true; });
+        API.checkAnswer(token, b.dataset.a).then(function(res){
+          if (res === 'renewed') box.innerHTML = '<h1>' + t(ASK[st]) + '</h1>' + pet + '<div class="done">' + t('Your listing stays on the map for another {n} days. We hope they’re home soon.', { n: info.days }) + '</div><div class="after"><a class="btn btn-primary" href="' + lp('listing.html?id=' + info.id) + '">' + t('View the listing') + '</a>' + acc + '</div>';
+          else if (res === 'home') box.innerHTML = '<h1>' + t(ASK[st]) + '</h1>' + pet + '<div class="done">' + t('Wonderful news! Your listing is now closed and off the map.') + '</div><div class="after"><a class="btn btn-primary" href="' + lp('index.html') + '">' + t('Back to the map') + '</a>' + acc + '</div>';
+          else if (res === 'closed') box.innerHTML = '<h1>' + t('Your listing check-in') + '</h1>' + pet + '<div class="done warn">' + t('This listing was closed by you. To put it back on the map, reopen it from your account.') + '</div><div class="after">' + acc + '</div>';
+          else used();
+        }).catch(function(e){ alert(e.message); box.querySelectorAll('button').forEach(function(x){ x.disabled = false; }); });
+      };
+    });
+  }).catch(used);
+})();
+</script>
+</body>
+</html>

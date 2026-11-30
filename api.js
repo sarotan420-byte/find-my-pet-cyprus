@@ -33,7 +33,8 @@ window.API = (function(){
       age: r.age_band, ageText: esc(r.age_text) || '', neutered: r.neutered, vaccinated: r.vaccinated,
       goodWith: r.good_with || [], lister: r.lister, contactName: '',
       moderationStatus: r.moderation_status, moderatorNote: esc(r.moderator_note), rejectReason: esc(r.reject_reason),
-      closed: r.closed, createdAt: r.created_at, ownerId: r.owner_id
+      closed: r.closed, createdAt: r.created_at, ownerId: r.owner_id,
+      reviewedAt: r.reviewed_at, renewedAt: r.renewed_at, checkSentAt: r.check_sent_at, closedReason: r.closed_reason
     };
   }
 
@@ -183,6 +184,20 @@ window.API = (function(){
       });
     });
   }
+  // Listing check-ins: an email after 60 days (90 for adoption); no answer within 14 days closes it.
+  function checkDays(p){ return p.status === 'adoption' ? 90 : 60; }
+  function checkDue(p){ var b = new Date(p.renewedAt || p.reviewedAt || p.createdAt || p.date); return new Date(b.getTime() + checkDays(p) * 864e5); }
+  function rpcVoid(name, args){ return live ? sb.rpc(name, args).then(function(r){ if (r.error) throw err(r.error); }) : Promise.resolve(); }
+  function renewListing(id){ return rpcVoid('renew_listing', { p_id: id }); }
+  function reopenListing(id){ return rpcVoid('reopen_listing', { p_id: id }); }
+  function checkInfo(token){
+    if (!live) return Promise.resolve(token ? { id: 1, status: 'missing', species: 'Dog', name: 'Rex', district: 'Limassol', area: 'Germasogeia', photo: PLACEHOLDER, closed: false, days: 60 } : null);
+    return sb.rpc('listing_check_info', { p_token: token }).then(function(r){ if (r.error) throw err(r.error); return r.data; });
+  }
+  function checkAnswer(token, answer){
+    if (!live) return Promise.resolve(answer === 'home' ? 'home' : 'renewed');
+    return sb.rpc('listing_check_answer', { p_token: token, p_answer: answer }).then(function(r){ if (r.error) throw err(r.error); return r.data; });
+  }
   function closeListing(id){ return live ? sb.rpc('close_listing', { p_id: id }).then(function(r){ if (r.error) throw err(r.error); }) : Promise.resolve(); }
   var PHOTO_PREFIX = '/storage/v1/object/public/listing-photos/';
   function photoPaths(urls){
@@ -271,17 +286,25 @@ window.API = (function(){
   }
 
   // ---------- moderation ----------
+  function moderationStale(){
+    return sb.rpc('moderation_stale').then(function(r){
+      if (r.error) return [];   // expiry.sql not run yet
+      return r.data.map(modRow);
+    });
+  }
+  function moderateStale(id, action){ return rpcVoid('moderate_stale', { p_id: id, p_action: action }); }
+  function modRow(row){
+    var p = fromRow(row);
+    p.contact = esc(row.contact_name) + ' · ' + esc(row.contact_phone) + (row.contact_email ? ' · ' + esc(row.contact_email) : '');
+    p.ownerCreatedAt = row.owner_created_at; p.ownerAnonymous = row.owner_is_anonymous;
+    p.ownerRecent = Number(row.owner_recent_count) || 0;
+    p.rawDesc = row.description;
+    return p;
+  }
   function moderationQueue(){
     return sb.rpc('moderation_queue').then(function(r){
       if (r.error) throw err(r.error);
-      return r.data.map(function(row){
-        var p = fromRow(row);
-        p.contact = esc(row.contact_name) + ' · ' + esc(row.contact_phone) + (row.contact_email ? ' · ' + esc(row.contact_email) : '');
-        p.ownerCreatedAt = row.owner_created_at; p.ownerAnonymous = row.owner_is_anonymous;
-        p.ownerRecent = Number(row.owner_recent_count) || 0;
-        p.rawDesc = row.description;
-        return p;
-      });
+      return r.data.map(modRow);
     });
   }
   function moderate(id, status, note, reason){
@@ -358,6 +381,8 @@ window.API = (function(){
     getListing: getListing, revealContact: revealContact, submitListing: submitListing,
     myListings: myListings, closeListing: closeListing, deleteListing: deleteListing, exportMyData: exportMyData, deleteMyAccount: deleteMyAccount,
     savedViews: savedViews, saveView: saveView, removeView: removeView,
-    moderationQueue: moderationQueue, moderate: moderate, sendEnquiry: sendEnquiry
+    moderationQueue: moderationQueue, moderate: moderate, sendEnquiry: sendEnquiry,
+    checkDays: checkDays, checkDue: checkDue, renewListing: renewListing, reopenListing: reopenListing,
+    checkInfo: checkInfo, checkAnswer: checkAnswer, moderationStale: moderationStale, moderateStale: moderateStale
   };
 })();

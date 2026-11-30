@@ -56,6 +56,7 @@ const PAGES = {
                   el: ['Όροι Χρήσης | Find My Pet Cyprus', 'Κανόνες για τις αγγελίες χαμένων, ευρεθέντων και προς υιοθεσία κατοικιδίων στο Find My Pet Cyprus και συμβουλές ασφαλείας.'] },
   'listing.html': { en: ['Pet listing | Find My Pet Cyprus', 'A missing, found or adoptable pet in Cyprus.'], el: ['Αγγελία κατοικιδίου | Find My Pet Cyprus', 'Χαμένο, ευρεθέν ή προς υιοθεσία κατοικίδιο στην Κύπρο.'], noindex: true },
   'account.html': { en: ['Your account | Find My Pet Cyprus', 'Manage your listings and saved searches.'], el: ['Ο λογαριασμός σας | Find My Pet Cyprus', 'Διαχειριστείτε τις αγγελίες και τις αποθηκευμένες αναζητήσεις σας.'], noindex: true },
+  'renew.html': { en: ['Your listing check-in | Find My Pet Cyprus', 'Keep your listing on the map or close it.'], el: ['Επιβεβαίωση αγγελίας | Find My Pet Cyprus', 'Κρατήστε την αγγελία σας στον χάρτη ή κλείστε την.'], noindex: true },
   'poster.html': { en: ['Make a poster | Find My Pet Cyprus', 'Make a printable or shareable poster for a pet.'], el: ['Δημιουργία αφίσας | Find My Pet Cyprus', 'Φτιάξτε αφίσα για εκτύπωση ή κοινοποίηση.'], noindex: true },
   'moderation.html': { en: ['Moderation queue | Find My Pet Cyprus', 'Moderators only.'], noindex: true, enOnly: true },
 };

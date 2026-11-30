@@ -42,6 +42,7 @@ body { margin: 0; background: var(--white); text-wrap: pretty; }
 .mine-card img { width: 56px; height: 56px; border-radius: var(--radius-md); object-fit: cover; }
 .mine-card .info { flex: 1; }
 .mine-card .name { font-family: var(--font-heading); font-size: 15px; }
+.mine-card .check-meta { margin-top: 2px; }
 .mine-card .meta { font-size: 12px; color: color-mix(in srgb, var(--color-text) 60%, transparent); }
 .status-pill { font-size: 11px; padding: 3px 10px; border-radius: 999px; }
 .status-pill.pending { background: var(--color-neutral-200); color: var(--color-neutral-800); }
@@ -111,6 +112,7 @@ body { margin: 0; background: var(--white); text-wrap: pretty; }
 
     <div class="block">
       <h2 class="section-title">Your listings</h2>
+      <div class="msg" id="mine-msg" style="display:none;margin-bottom:var(--space-2)" role="status"></div>
       <div id="mine"></div>
     </div>
 
@@ -150,7 +152,7 @@ body { margin: 0; background: var(--white); text-wrap: pretty; }
 <script src="vendor/supabase.js"></script>
 <script src="config.js?v=8"></script>
 <script src="data.js?v=8"></script>
-<script src="api.js?v=11"></script>
+<script src="api.js?v=12"></script>
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
@@ -181,16 +183,25 @@ body { margin: 0; background: var(--white); text-wrap: pretty; }
     API.myListings().then(function(list){
       if (!list.length) { $('mine').innerHTML = '<p class="empty-note">' + t('You haven’t reported any pets yet.') + ' <a href="' + lp('submit.html') + '">' + t('Report a pet') + '</a></p>'; return; }
       $('mine').innerHTML = list.map(function(p){
-        var l = p.closed ? ['closed', p.status === 'adoption' ? 'Adopted' : 'Reunited'] : (LABEL[p.moderationStatus] || LABEL.pending);
+        var l = p.closed ? ['closed', p.closedReason === 'expired' || p.closedReason === 'moderator' ? 'Closed' : p.status === 'adoption' ? 'Adopted' : 'Reunited'] : (LABEL[p.moderationStatus] || LABEL.pending);
+        var live = !p.closed && p.moderationStatus === 'approved';
+        var left = live ? Math.ceil((API.checkDue(p) - Date.now()) / 864e5) : null;
+        var checkNote = '';
+        if (live && p.checkSentAt) checkNote = '<div class="mine-note">' + t('We emailed you to check this listing is still needed. Tap Renew, or it will close on {date}.', { date: API.fmtDate(new Date(new Date(p.checkSentAt).getTime() + 14 * 864e5), true) }) + '</div>';
+        else if (p.closed && p.closedReason === 'expired') checkNote = '<div class="mine-note">' + t('This listing closed automatically because we didn’t hear back. Tap Reopen if you still need it.') + '</div>';
+        var nextCheck = live && !p.checkSentAt ? '<div class="meta check-meta">' + (left > 1 ? t('Next check-in email in {n} days', { n: left }) : left === 1 ? t('Next check-in email tomorrow') : t('Next check-in email today')) + '</div>' : '';
         var title = API.petTitle(p);
         return '<div class="mine-wrap">' +
           '<a class="mine-card" href="' + lp('listing.html?id=' + p.id) + '" style="text-decoration:none;color:inherit">' +
             '<img src="' + p.photo + '" alt="">' +
-            '<div class="info"><div class="name">' + title + '</div><div class="meta">' + API.kind(p) + ' · ' + API.areaText(p) + ' · ' + t('sent {when}', { when: ago(p.createdAt || p.date) }) + '</div></div>' +
+            '<div class="info"><div class="name">' + title + '</div><div class="meta">' + API.kind(p) + ' · ' + API.areaText(p) + ' · ' + t('sent {when}', { when: ago(p.createdAt || p.date) }) + '</div>' + nextCheck + '</div>' +
             '<span class="status-pill ' + l[0] + '">' + t(l[1]) + '</span>' +
           '</a>' +
           (p.moderatorNote && !p.closed && p.moderationStatus !== 'approved' ? '<div class="mine-note"><b>' + t('Note from the moderator:') + '</b> ' + p.moderatorNote + (p.moderationStatus === 'changes' ? '<br>' + t('Delete this listing and send a corrected one.') : '') + '</div>' : '') +
+          checkNote +
           '<div class="mine-acts">' +
+            (live && (p.checkSentAt || left <= 14) ? '<button class="btn btn-primary" type="button" data-renew="' + p.id + '">' + t('Renew') + '</button>' : '') +
+            (p.closed && p.moderationStatus === 'approved' ? '<button class="btn btn-secondary" type="button" data-reopen="' + p.id + '">' + t('Reopen') + '</button>' : '') +
             (!p.closed && p.moderationStatus === 'approved' ? '<button class="btn btn-secondary" type="button" data-close="' + p.id + '">' + t(p.status === 'adoption' ? 'Mark as adopted' : p.status === 'missing' ? 'Mark as found' : 'Mark as reunited') + '</button>' : '') +
             (!p.closed ? '<a class="btn btn-secondary" href="' + lp('poster.html?id=' + p.id) + '">' + t('Poster') + '</a>' : '') +
             '<button class="btn btn-ghost" type="button" data-del="' + p.id + '">' + t('Delete') + '</button>' +
@@ -199,11 +210,19 @@ body { margin: 0; background: var(--white); text-wrap: pretty; }
       $('mine').querySelectorAll('[data-close]').forEach(function(b){
         b.onclick = function(){ if (!confirm(t('Close this listing? It will be removed from the map and lists.'))) return; b.disabled = true; API.closeListing(Number(b.dataset.close)).then(renderMine).catch(function(e){ alert(e.message); b.disabled = false; }); };
       });
+      $('mine').querySelectorAll('[data-renew]').forEach(function(b){
+        b.onclick = function(){ b.disabled = true; var p = list.find(function(x){ return String(x.id) === b.dataset.renew; }); API.renewListing(Number(b.dataset.renew)).then(function(){ renderMine(); flash(t('Renewed. We’ll check in again in {n} days.', { n: API.checkDays(p || {}) })); }).catch(function(e){ alert(e.message); b.disabled = false; }); };
+      });
+      $('mine').querySelectorAll('[data-reopen]').forEach(function(b){
+        b.onclick = function(){ if (!confirm(t('Put this listing back on the map?'))) return; b.disabled = true; API.reopenListing(Number(b.dataset.reopen)).then(renderMine).catch(function(e){ alert(e.message); b.disabled = false; }); };
+      });
       $('mine').querySelectorAll('[data-del]').forEach(function(b){
         b.onclick = function(){ if (!confirm(t('Delete this listing and its photos permanently?'))) return; b.disabled = true; API.deleteListing(Number(b.dataset.del)).then(renderMine).catch(function(e){ alert(e.message); b.disabled = false; }); };
       });
     }).catch(function(e){ $('mine').innerHTML = '<p class="empty-note">' + API.esc(e.message) + '</p>'; });
   }
+
+  function flash(msg){ var m = $('mine-msg'); m.textContent = msg; m.style.display = 'block'; clearTimeout(flash.t); flash.t = setTimeout(function(){ m.style.display = 'none'; }, 6000); }
 
   function renderSaved(){
     API.savedViews().then(function(list){
