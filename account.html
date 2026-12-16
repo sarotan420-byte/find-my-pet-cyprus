@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Account — Find My Pet Cyprus</title>
 <script src="./ds-base.js"></script>
-<link rel="stylesheet" href="site.css?v=13" />
+<link rel="stylesheet" href="site.css?v=14" />
 <script src="i18n.js?v=10"></script>
 <style>
 :root { --edge: clamp(16px, 4vw, 48px); --white: #fff; }
@@ -73,6 +73,7 @@ body { margin: 0; background: var(--white); text-wrap: pretty; }
     <a href="found.html">Found pets</a>
     <a href="adopt.html">Adopt</a>
     <a href="vets.html">Vets &amp; help</a>
+    <a href="pet-watchers.html">Pet watchers</a>
     <a href="index.html">Map</a>
   </span>
   <span class="actions">
@@ -116,6 +117,11 @@ body { margin: 0; background: var(--white); text-wrap: pretty; }
       <div id="mine"></div>
     </div>
 
+    <div class="block">
+      <h2 class="section-title">Pet watchers</h2>
+      <div id="watch"></div>
+    </div>
+
     <div class="block" id="saved-block">
       <h2 class="section-title">Saved searches</h2>
       <div id="saved"></div>
@@ -123,7 +129,7 @@ body { margin: 0; background: var(--white); text-wrap: pretty; }
 
     <div class="block">
       <h2 class="section-title">Your data and privacy</h2>
-      <p class="empty-note" style="padding-top:0">Download a copy of everything we hold about you, or delete your account. Deleting removes all your listings, photos, contact details and saved searches. This cannot be undone.</p>
+      <p class="empty-note" style="padding-top:0">Download a copy of everything we hold about you, or delete your account. Deleting removes all your listings, photos, contact details, saved searches and pet watcher settings. This cannot be undone.</p>
       <div class="mine-acts">
         <button class="btn btn-secondary" type="button" id="export">Download my data</button>
         <button class="btn btn-ghost" type="button" id="delete-account" style="color:#a8361f">Delete my account</button>
@@ -141,7 +147,7 @@ body { margin: 0; background: var(--white); text-wrap: pretty; }
       <li><a href="area/paphos.html">Paphos</a></li><li><a href="area/famagusta.html">Famagusta</a></li><li><a href="area/kyrenia.html">Kyrenia</a></li>
     </ul></nav>
     <nav aria-label="Site links"><h2>Find My Pet Cyprus</h2><ul>
-      <li><a href="submit.html">Report a missing or found pet</a></li><li><a href="lost-pet-guide.html">What to do if you lose your pet</a></li><li><a href="found-pet-guide.html">What to do if you find a pet</a></li><li><a href="vets.html">Vets, shelters and rescue groups</a></li><li><a href="supporters.html">Supporters</a></li><li class="support-link" hidden><a href="supporters.html#support" target="_blank" rel="noopener">Support the site</a></li><li><a href="adopt.html">Pets for adoption</a></li>
+      <li><a href="submit.html">Report a missing or found pet</a></li><li><a href="pet-watchers.html">Pet watchers</a></li><li><a href="lost-pet-guide.html">What to do if you lose your pet</a></li><li><a href="found-pet-guide.html">What to do if you find a pet</a></li><li><a href="vets.html">Vets, shelters and rescue groups</a></li><li><a href="supporters.html">Supporters</a></li><li class="support-link" hidden><a href="supporters.html#support" target="_blank" rel="noopener">Support the site</a></li><li><a href="adopt.html">Pets for adoption</a></li>
       <li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms of use</a></li><li><a href="account.html">Your account</a></li>
     </ul></nav>
     <p class="foot-note">© 2026 Find My Pet Cyprus · No advertising or tracking cookies · This site does not replace reporting to a vet.</p>
@@ -152,7 +158,7 @@ body { margin: 0; background: var(--white); text-wrap: pretty; }
 <script src="vendor/supabase.js"></script>
 <script src="config.js?v=8"></script>
 <script src="data.js?v=8"></script>
-<script src="api.js?v=12"></script>
+<script src="api.js?v=13"></script>
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
@@ -174,6 +180,7 @@ body { margin: 0; background: var(--white); text-wrap: pretty; }
       $('saved-block').style.display = guest ? 'none' : 'block';
       API.isModerator().then(function(m){ $('mod-link').style.display = m ? '' : 'none'; });
       renderMine();
+      renderWatch();
       if (!guest) renderSaved();
     });
   }
@@ -223,6 +230,16 @@ body { margin: 0; background: var(--white); text-wrap: pretty; }
   }
 
   function flash(msg){ var m = $('mine-msg'); m.textContent = msg; m.style.display = 'block'; clearTimeout(flash.t); flash.t = setTimeout(function(){ m.style.display = 'none'; }, 6000); }
+
+  function renderWatch(){
+    API.myPetWatch().then(function(w){
+      var go = '<a class="btn btn-secondary" href="' + lp('pet-watchers.html') + '#join">';
+      if (!w) { $('watch').innerHTML = '<p class="empty-note">' + t('Get an email when a pet goes missing near your home.') + '</p><div class="mine-acts">' + go + t('Become a pet watcher') + '</a></div>'; return; }
+      var state = !w.confirmed_at ? t('Waiting for you to confirm your email') : w.paused ? t('Paused') : t('Active');
+      $('watch').innerHTML = '<div class="search-card"><div><div class="desc">' + t('Watching {km} km around your home', { km: w.radius_km }) + '</div><div class="meta">' + state + ' · ' + API.esc(w.email) + '</div></div>' +
+        '<div class="actions">' + go + t('Manage') + '</a></div></div>';
+    }).catch(function(){ $('watch').innerHTML = ''; });
+  }
 
   function renderSaved(){
     API.savedViews().then(function(list){

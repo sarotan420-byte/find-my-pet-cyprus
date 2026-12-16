@@ -70,6 +70,8 @@
 .menu-panel a:hover, .menu-panel a[aria-current="page"] { background: var(--color-neutral-100); color: var(--color-text); }
 .menu-panel .menu-acct { border-top: 1px solid var(--color-neutral-200); margin-top: 6px; border-radius: 0 0 12px 12px; font-weight: 700; }
 @media (max-width: 900px) { .menu-btn { display: inline-flex; } }
+/* Greek menu labels are longer: switch to the menu button earlier */
+@media (max-width: 1240px) { html[lang="el"] .nav .links { display: none !important; } html[lang="el"] .menu-btn { display: inline-flex; } }
 @media (max-width: 400px) { .nav .nav-brand { font-size: 15px; } .menu-btn { width: 40px; height: 40px; } }
 /* List pages (missing / found / adopt): let the tools row wrap on narrow screens */
 .layout > * { min-width: 0; }

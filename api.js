@@ -221,14 +221,42 @@ window.API = (function(){
       return Promise.all([
         sb.from('listings').select('*, listing_contacts(name, phone, email)').eq('owner_id', u.id),
         sb.from('saved_views').select('label, url, created_at').eq('user_id', u.id),
-        sb.rpc('my_support_enquiries')
+        sb.rpc('my_support_enquiries'),
+        sb.from('pet_watchers').select('email, lat, lng, radius_km, found_alerts, lang, paused, confirmed_at, created_at, updated_at').eq('user_id', u.id)
       ]).then(function(res){
         if (res[0].error) throw err(res[0].error);
         return { exported_at: new Date().toISOString(), account: { id: u.id, email: u.email || null, created_at: u.created_at, guest: !!u.is_anonymous },
-                 listings: res[0].data, saved_searches: (res[1].data || []), sponsorship_enquiries: (res[2] && !res[2].error && res[2].data) || [] };
+                 listings: res[0].data, saved_searches: (res[1].data || []), sponsorship_enquiries: (res[2] && !res[2].error && res[2].data) || [],
+                 pet_watcher: (res[3] && !res[3].error && res[3].data && res[3].data[0]) || null };
       });
     });
   }
+  // ---------- Pet watchers: emails when a pet goes missing near your home ----------
+  // The home pin is readable only by its owner (row-level security); changes go through database functions.
+  var demoWatch = null;
+  function myPetWatch(){
+    if (!live) return Promise.resolve(demoWatch);
+    return getUser().then(function(u){
+      if (!u) return null;
+      return sb.from('pet_watchers').select('email, lat, lng, radius_km, found_alerts, lang, paused, confirmed_at, created_at')
+        .eq('user_id', u.id).maybeSingle().then(function(r){ return r.error ? null : r.data; });
+    });
+  }
+  function rpcText(name, args){
+    return sb.rpc(name, args || {}).then(function(r){ if (r.error) throw err(r.error); return r.data; });
+  }
+  function savePetWatch(o){
+    if (!live) { demoWatch = { email: o.email, lat: o.lat, lng: o.lng, radius_km: o.radius, found_alerts: o.found, paused: false, confirmed_at: null }; return Promise.resolve('check_email'); }
+    return ensureUser().then(function(){
+      return rpcText('pet_watch_save', { p_lat: o.lat, p_lng: o.lng, p_radius: o.radius, p_found: !!o.found, p_email: o.email, p_lang: window.LANG === 'el' ? 'el' : 'en' });
+    });
+  }
+  function pausePetWatch(paused){ return live ? rpcText('pet_watch_pause', { p_paused: !!paused }) : (demoWatch && (demoWatch.paused = !!paused), Promise.resolve()); }
+  function leavePetWatch(){ return live ? rpcText('pet_watch_leave') : (demoWatch = null, Promise.resolve()); }
+  function resendPetWatch(){ return live ? rpcText('pet_watch_resend') : Promise.resolve('sent'); }
+  function confirmPetWatch(token){ return live ? rpcText('pet_watch_confirm', { p_token: token }) : Promise.resolve('confirmed'); }
+  function unsubscribePetWatch(token){ return live ? rpcText('pet_watch_unsubscribe', { p_token: token }) : Promise.resolve('removed'); }
+
   // Supporters page: business enquiry. Saved for moderators, who are emailed by a database trigger.
   function sendEnquiry(e){
     if (!live) return new Promise(function(r){ setTimeout(function(){ r({ demo: true }); }, 400); });
@@ -383,6 +411,8 @@ window.API = (function(){
     savedViews: savedViews, saveView: saveView, removeView: removeView,
     moderationQueue: moderationQueue, moderate: moderate, sendEnquiry: sendEnquiry,
     checkDays: checkDays, checkDue: checkDue, renewListing: renewListing, reopenListing: reopenListing,
-    checkInfo: checkInfo, checkAnswer: checkAnswer, moderationStale: moderationStale, moderateStale: moderateStale
+    checkInfo: checkInfo, checkAnswer: checkAnswer, moderationStale: moderationStale, moderateStale: moderateStale,
+    myPetWatch: myPetWatch, savePetWatch: savePetWatch, pausePetWatch: pausePetWatch, leavePetWatch: leavePetWatch,
+    resendPetWatch: resendPetWatch, confirmPetWatch: confirmPetWatch, unsubscribePetWatch: unsubscribePetWatch
   };
 })();

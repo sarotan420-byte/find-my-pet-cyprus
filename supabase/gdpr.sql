@@ -20,7 +20,8 @@ grant execute on function public.delete_my_account() to authenticated;
 
 -- Retention rules (see the privacy policy):
 --  * closed or rejected listings are deleted 12 months after they were closed / reviewed
---  * guest (anonymous) accounts with no listings are deleted after 30 days
+--  * guest (anonymous) accounts with no listings are deleted after 30 days (pet watchers are kept)
+--  * pet watcher sign-ups that were never confirmed are deleted after 7 days
 --  * supporters page enquiries are deleted 12 months after they arrive
 -- Returns how many rows were removed. Called daily by the website's GitHub job.
 alter table public.listings add column if not exists closed_at timestamptz;
@@ -36,11 +37,15 @@ create trigger listings_closed_at before update of closed on public.listings
 
 create or replace function public.cleanup_old_data()
 returns jsonb language plpgsql security definer set search_path = public, auth as $$
-declare n_listings int; n_guests int; n_enquiries int := 0;
+declare n_listings int; n_guests int; n_enquiries int := 0; n_watch int := 0;
 begin
   if to_regclass('public.support_enquiries') is not null then   -- supporters page enquiries: kept 12 months
     execute 'delete from public.support_enquiries where created_at < now() - interval ''12 months''';
     get diagnostics n_enquiries = row_count;
+  end if;
+  if to_regclass('public.pet_watchers') is not null then         -- pet watcher sign-ups never confirmed: 7 days
+    execute 'delete from public.pet_watchers where confirmed_at is null and created_at < now() - interval ''7 days''';
+    get diagnostics n_watch = row_count;
   end if;
 
   delete from public.listings
@@ -48,13 +53,21 @@ begin
      or (moderation_status = 'rejected' and coalesce(reviewed_at, created_at) < now() - interval '12 months');
   get diagnostics n_listings = row_count;
 
-  delete from auth.users u
-  where coalesce(u.is_anonymous, false)
-    and u.created_at < now() - interval '30 days'
-    and not exists (select 1 from public.listings l where l.owner_id = u.id);
+  -- guest accounts with no listings (and not a pet watcher) after 30 days
+  if to_regclass('public.pet_watchers') is not null then
+    execute 'delete from auth.users u where coalesce(u.is_anonymous, false) and u.created_at < now() - interval ''30 days''
+      and not exists (select 1 from public.listings l where l.owner_id = u.id)
+      and not exists (select 1 from public.pet_watchers w where w.user_id = u.id)';
+  else
+    delete from auth.users u
+    where coalesce(u.is_anonymous, false)
+      and u.created_at < now() - interval '30 days'
+      and not exists (select 1 from public.listings l where l.owner_id = u.id);
+  end if;
   get diagnostics n_guests = row_count;
 
-  return jsonb_build_object('listings_deleted', n_listings, 'guest_accounts_deleted', n_guests, 'enquiries_deleted', n_enquiries);
+  return jsonb_build_object('listings_deleted', n_listings, 'guest_accounts_deleted', n_guests,
+                            'enquiries_deleted', n_enquiries, 'unconfirmed_watchers_deleted', n_watch);
 end $$;
 revoke execute on function public.cleanup_old_data() from public, anon, authenticated;
 

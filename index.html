@@ -6,7 +6,7 @@
 <title>Find My Pet Cyprus — report and search missing &amp; found pets</title>
 <meta name="description" content="Search a live map of missing and found pets across Cyprus by city, area or postcode, or report a pet in minutes. Every listing is checked before it goes public." />
 <script src="./ds-base.js"></script>
-<link rel="stylesheet" href="site.css?v=13" />
+<link rel="stylesheet" href="site.css?v=14" />
 <script src="i18n.js?v=10"></script>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
 <script src="vendor/leaflet/leaflet.js"></script>
@@ -91,6 +91,17 @@ a:hover { color: var(--color-accent-800); }
 @media (max-width: 560px) { .why { padding: 24px 16px; border-radius: var(--radius-lg); } }
 .why-head h2 { font-family: var(--font-heading); font-weight: var(--font-heading-weight); font-size: clamp(24px, 2.6vw, 32px); line-height: 1.15; margin: 0; }
 .why-head p { font-size: 15.5px; line-height: 1.6; margin: 8px 0 0; color: color-mix(in srgb, var(--color-text) 75%, transparent); }
+.watch-note { margin: var(--space-5, 24px) 0 0; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 15px; line-height: 1.5; background: var(--color-accent-2-100); color: var(--color-text); border-radius: var(--radius-md); padding: 12px 16px; }
+.watch-note a { font-weight: 700; color: var(--color-accent-700); }
+.why-feature { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: var(--space-5, 24px); background: #fff; border: 2px solid var(--color-accent-700); border-radius: var(--radius-lg); padding: 20px 22px; text-decoration: none; color: var(--color-text); }
+.why-feature:hover { box-shadow: 0 6px 18px rgba(32,30,29,.08); }
+.why-feature .ico { width: 48px; height: 48px; border-radius: 12px; background: color-mix(in srgb, var(--color-accent-700) 10%, #fff); color: var(--color-accent-700); display: flex; align-items: center; justify-content: center; flex: none; }
+.why-feature .ico svg { width: 26px; height: 26px; }
+.why-feature .txt { flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.why-feature .new { align-self: flex-start; font-size: 12px; font-weight: 700; background: var(--color-accent-2-100); color: var(--color-accent-2-900); border-radius: 999px; padding: 2px 9px; }
+.why-feature .h { font-family: var(--font-heading); font-weight: var(--font-heading-weight); font-size: 21px; line-height: 1.2; }
+.why-feature .p { font-size: 14.5px; line-height: 1.6; color: color-mix(in srgb, var(--color-text) 75%, transparent); }
+.why-feature + .why-grid { margin-top: var(--space-4); }
 .why-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); margin-top: var(--space-5, 24px); }
 @media (max-width: 1000px) { .why-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .why-grid { grid-template-columns: 1fr; } }
@@ -145,6 +156,7 @@ footer a { color: inherit; }
     <a href="found.html">Found pets</a>
   <a href="adopt.html">Adopt</a>
     <a href="vets.html">Vets &amp; help</a>
+    <a href="pet-watchers.html">Pet watchers</a>
   </span>
   <span class="actions">
     <a class="lang-switch" href="el/index.html" lang="el" hreflang="el" title="Ελληνικά">ΕΛ</a>
@@ -199,12 +211,18 @@ footer a { color: inherit; }
     <div class="step"><span class="num">2</span><div><h3>Checked</h3><p>A moderator reviews each listing before it goes public, keeping the map free of spam and duplicates.</p></div></div>
     <div class="step"><span class="num">3</span><div><h3>Reunited</h3><p>People nearby can find it by city, area or postcode and get in touch.</p></div></div>
   </section>
+  <p class="watch-note"><b>Plus:</b> <span>pet watchers in the area get an email as soon as a missing pet is approved.</span> <a href="pet-watchers.html">Join a community of pet watchers →</a></p>
 
   <section class="why" aria-labelledby="why-title">
     <div class="why-head">
       <h2 id="why-title">Why use Find My Pet Cyprus</h2>
       <p>Built to get lost pets home faster.</p>
     </div>
+    <a class="why-feature" href="pet-watchers.html">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/><path d="M12 15.5s-3-2.4-3-4.8a3 3 0 0 1 6 0c0 2.4-3 4.8-3 4.8z"/></svg></span>
+      <span class="txt"><span class="new">New</span><span class="h">Join a community of pet watchers</span><span class="p">When your pet goes missing, pet watchers in your area get notified. Join free and help the pets near your home.</span></span>
+      <span class="btn btn-primary">Become a pet watcher</span>
+    </a>
     <div class="why-grid">
       <div class="why-card">
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span>
@@ -286,7 +304,7 @@ footer a { color: inherit; }
       <li><a href="area/paphos.html">Paphos</a></li><li><a href="area/famagusta.html">Famagusta</a></li><li><a href="area/kyrenia.html">Kyrenia</a></li>
     </ul></nav>
     <nav aria-label="Site links"><h2>Find My Pet Cyprus</h2><ul>
-      <li><a href="submit.html">Report a missing or found pet</a></li><li><a href="lost-pet-guide.html">What to do if you lose your pet</a></li><li><a href="found-pet-guide.html">What to do if you find a pet</a></li><li><a href="vets.html">Vets, shelters and rescue groups</a></li><li><a href="supporters.html">Supporters</a></li><li class="support-link" hidden><a href="supporters.html#support" target="_blank" rel="noopener">Support the site</a></li><li><a href="adopt.html">Pets for adoption</a></li>
+      <li><a href="submit.html">Report a missing or found pet</a></li><li><a href="pet-watchers.html">Pet watchers</a></li><li><a href="lost-pet-guide.html">What to do if you lose your pet</a></li><li><a href="found-pet-guide.html">What to do if you find a pet</a></li><li><a href="vets.html">Vets, shelters and rescue groups</a></li><li><a href="supporters.html">Supporters</a></li><li class="support-link" hidden><a href="supporters.html#support" target="_blank" rel="noopener">Support the site</a></li><li><a href="adopt.html">Pets for adoption</a></li>
       <li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms of use</a></li><li><a href="account.html">Your account</a></li>
     </ul></nav>
     <p class="foot-note">© 2026 Find My Pet Cyprus · No advertising or tracking cookies · This site does not replace reporting to a vet.</p>
@@ -297,7 +315,7 @@ footer a { color: inherit; }
 <script src="vendor/supabase.js"></script>
 <script src="config.js?v=8"></script>
 <script src="data.js?v=8"></script>
-<script src="api.js?v=12"></script>
+<script src="api.js?v=13"></script>
 <script src="places.js?v=1"></script>
 <script>
 API.ready.then(function(){

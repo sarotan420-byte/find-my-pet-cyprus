@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pet watchers — Find My Pet Cyprus</title>
+<meta name="description" content="Join a free community of pet watchers in Cyprus. When a pet goes missing near your home, you get an email so you can help look." />
+<script src="./ds-base.js"></script>
+<link rel="stylesheet" href="site.css?v=14" />
+<script src="i18n.js?v=10"></script>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+<script src="vendor/leaflet/leaflet.js"></script>
+<style>
+:root { --edge: clamp(16px, 4vw, 48px); --white: #fff; }
+body { margin: 0; background: var(--white); text-wrap: pretty; overflow-x: clip; }
+[hidden] { display: none !important; }
+.nav { padding-inline: max(var(--edge), calc((100% - 1320px) / 2 + var(--edge))); position: sticky; top: 0; z-index: 1000; background: rgba(255,255,255,.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--color-neutral-200); }
+.nav .links { display: flex; gap: var(--space-4); margin-right: auto; margin-left: var(--space-4); }
+.nav .links a, .nav .actions > a:not(.btn) { color: var(--color-text); text-decoration: none; }
+.nav .links a[aria-current] { color: var(--color-accent-700); font-weight: 600; }
+.nav .actions { display: flex; align-items: center; gap: var(--space-3); }
+@media (max-width: 720px) { .nav .links { display: none; } }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 var(--edge); }
+.muted { color: color-mix(in srgb, var(--color-text) 72%, transparent); }
+h1, h2, h3 { font-family: var(--font-heading); font-weight: var(--font-heading-weight); margin: 0; text-wrap: balance; }
+
+.hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(28px, 4vw, 56px); align-items: center; padding: clamp(32px, 5vw, 64px) 0 clamp(36px, 5vw, 64px); }
+.hero .eyebrow { font-weight: 600; color: var(--color-accent-2-800); margin: 0 0 12px; font-size: 15px; }
+.hero h1 { font-size: clamp(34px, 4.6vw, 56px); line-height: 1.05; }
+.hero p.lede { font-size: 17.5px; line-height: 1.6; margin: 16px 0 22px; max-width: 54ch; }
+.hero .ctas { display: flex; flex-wrap: wrap; gap: 10px; }
+.hero .ctas .btn { min-height: 50px; padding-inline: 22px; font-size: 16px; }
+.promise { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 16px 0 0; }
+.promise svg { flex: none; width: 16px; height: 16px; margin-top: 3px; color: var(--color-accent-2-800); }
+.art { position: relative; }
+.art svg.map { width: 100%; height: auto; display: block; border-radius: 28px; background: var(--color-accent-2-100); }
+.art .tag { position: absolute; right: 16px; top: 16px; background: var(--color-text); color: #fff; border-radius: 999px; padding: 6px 13px; font-size: 13px; font-weight: 600; }
+.art .pop { position: absolute; left: 18px; bottom: -22px; background: #fff; border: 1px solid var(--color-neutral-200); border-radius: 20px; padding: 12px 14px; box-shadow: 0 14px 30px rgba(32,30,29,.12); display: flex; gap: 12px; align-items: center; max-width: min(320px, calc(100% - 36px)); }
+.art .pop .ic { width: 48px; height: 48px; border-radius: 14px; background: var(--color-accent-2-100); display: flex; align-items: center; justify-content: center; flex: none; color: var(--color-accent-700); }
+.art .pop small { display: block; font-size: 12.5px; font-weight: 700; color: var(--color-accent-700); }
+.art .pop span { display: block; font-size: 13.5px; }
+@media (max-width: 860px) { .hero { grid-template-columns: 1fr; } .art { margin-bottom: 24px; } }
+
+.how { background: var(--color-accent-2-100); border-radius: calc(2 * var(--radius-lg)); padding: clamp(24px, 4vw, 48px); margin: var(--space-6) 0 0; }
+.how h2 { font-size: clamp(26px, 3vw, 36px); }
+.how-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-5, 24px); }
+.how-card { background: #fff; border-radius: var(--radius-lg); padding: 22px; display: flex; flex-direction: column; gap: 8px; }
+.how-card svg { width: 30px; height: 30px; color: var(--color-accent-2-800); }
+.how-card h3 { font-size: 20px; }
+.how-card p { margin: 0; font-size: 15px; line-height: 1.6; }
+@media (max-width: 820px) { .how-grid { grid-template-columns: 1fr; } }
+
+.join { margin: clamp(48px, 6vw, 80px) 0 0; scroll-margin-top: 80px; }
+.join > h2 { font-size: clamp(26px, 3vw, 36px); }
+.join > p { margin: 8px 0 20px; max-width: 64ch; }
+.join-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-5, 24px); align-items: start; }
+@media (max-width: 900px) { .join-grid { grid-template-columns: 1fr; } }
+#home-map { height: 440px; border-radius: var(--radius-lg); border: 1px solid var(--color-neutral-200); z-index: 0; }
+@media (max-width: 900px) { #home-map { height: 320px; } }
+.map-note { font-size: 13.5px; margin: 8px 0 0; }
+.pw-card { background: #fff; border: 1px solid var(--color-neutral-200); border-radius: var(--radius-lg); padding: clamp(18px, 2.4vw, 26px); display: flex; flex-direction: column; gap: 14px; }
+.pw-card label.lbl, .pw-card .lbl { font-size: 14px; font-weight: 600; display: block; }
+.row { display: flex; gap: 8px; }
+.row input { flex: 1; min-width: 0; }
+.pw-card input[type=text], .pw-card input[type=email], .pw-card input[type=search] { font: inherit; font-size: 16px; padding: 11px 14px; border: 1.5px solid color-mix(in srgb, var(--color-text) 18%, transparent); border-radius: 12px; background: #fff; color: var(--color-text); }
+.pw-card input:focus-visible { outline: 2px solid var(--color-accent-500, #c67139); outline-offset: 1px; }
+.small { font-size: 13.5px; margin: 0; }
+.radii { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.radii button { min-height: 48px; border-radius: 12px; border: 2px solid var(--color-neutral-200); background: #fff; font: inherit; font-weight: 700; font-size: 16px; color: var(--color-text); cursor: pointer; }
+.radii button[aria-pressed="true"] { border-color: var(--color-accent-700); background: color-mix(in srgb, var(--color-accent-700) 8%, #fff); }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; line-height: 1.5; cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--color-accent-700); }
+.check a { color: var(--color-accent-700); }
+.msg { font-size: 14.5px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--color-accent-2-100); color: var(--color-accent-2-900); }
+.msg.err { background: #fbe9e4; color: #8a2b17; }
+.pw-card .btn-primary { min-height: 50px; font-size: 16px; }
+.status { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pill { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--color-accent-2-100); color: var(--color-accent-2-900); }
+.pill.wait { background: #fdf0e6; color: #8a4b20; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.acts .linkish { background: none; border: 0; font: inherit; font-weight: 700; color: #a63a1f; cursor: pointer; padding: 10px 6px; }
+.banner { margin: var(--space-5, 24px) 0 0; }
+
+.pair { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-4); margin: clamp(48px, 6vw, 80px) 0 0; }
+.pair > div { border-radius: calc(1.5 * var(--radius-lg)); padding: clamp(22px, 3vw, 34px); display: flex; flex-direction: column; gap: 12px; }
+.pair .lost { border: 1px solid var(--color-neutral-200); }
+.pair .lost .kick { font-weight: 600; color: var(--color-accent-700); margin: 0; }
+.pair h2 { font-size: clamp(24px, 2.6vw, 30px); line-height: 1.15; }
+.pair p { margin: 0; line-height: 1.6; }
+.pair .safe { background: var(--color-text); color: #fff; }
+.pair .safe p { color: #ece7e2; }
+.pair .safe svg { width: 32px; height: 32px; color: var(--color-accent-2-100); }
+@media (max-width: 820px) { .pair { grid-template-columns: 1fr; } }
+.closing { margin: var(--section) 0; border: 1px solid var(--color-neutral-200); border-radius: calc(1.5 * var(--radius-lg)); padding: clamp(22px, 3vw, 36px); display: flex; flex-wrap: wrap; gap: 18px; align-items: center; justify-content: space-between; }
+.closing h2 { font-size: clamp(24px, 2.6vw, 32px); }
+.closing p { margin: 8px 0 0; max-width: 60ch; }
+.home-pin { width: 22px; height: 22px; border-radius: 50%; background: #201e1d; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="nav-brand" href="index.html" style="text-decoration:none;color:inherit">Find My Pet Cyprus</a>
+  <span class="links">
+    <a href="missing.html">Missing pets</a>
+    <a href="found.html">Found pets</a>
+    <a href="adopt.html">Adopt</a>
+    <a href="vets.html">Vets &amp; help</a>
+    <a href="pet-watchers.html" aria-current="page">Pet watchers</a>
+  </span>
+  <span class="actions">
+    <a class="lang-switch" href="el/pet-watchers.html" lang="el" hreflang="el" title="Ελληνικά">ΕΛ</a>
+    <a href="account.html">Sign in</a>
+    <a href="submit.html" class="btn btn-primary nav-cta"><span class="full">Report a pet</span><span class="short">Report</span></a>
+  </span>
+</nav>
+
+<div class="wrap">
+  <div class="banner" id="link-box" hidden></div>
+
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Pet watchers · free for everyone in Cyprus</p>
+      <h1>Join a community of pet watchers.</h1>
+      <p class="lede">When a pet goes missing, the pet watchers in that area get an email with its photo and where it was last seen. Set your home, choose 1, 2 or 5 km, and be one of the extra pairs of eyes that bring pets home.</p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="#join">Become a pet watcher</a>
+        <a class="btn btn-secondary" href="submit.html">I've lost or found a pet</a>
+      </div>
+      <p class="promise muted"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Your home is never shown to anyone. Free, no ads, unsubscribe in one tap.</span></p>
+    </div>
+    <div class="art">
+      <svg class="map" viewBox="0 0 560 420" role="img" aria-label="A neighbourhood map with a home in the middle, a circle around it and a missing cat inside the circle">
+        <path d="M0 115 C120 95 220 145 340 115 S520 85 560 105" stroke="#fff" stroke-width="18" fill="none"/>
+        <path d="M0 290 C140 310 260 260 380 290 S520 330 560 310" stroke="#fff" stroke-width="14" fill="none"/>
+        <path d="M150 0 C170 120 130 250 170 420" stroke="#fff" stroke-width="14" fill="none"/>
+        <path d="M400 0 C380 140 430 270 400 420" stroke="#fff" stroke-width="18" fill="none"/>
+        <path d="M0 205 L560 195" stroke="#fff" stroke-width="8" fill="none"/>
+        <path d="M270 0 L290 420" stroke="#fff" stroke-width="8" fill="none"/>
+        <g fill="#dceac4"><rect x="190" y="135" width="60" height="44" rx="8"/><rect x="310" y="225" width="70" height="50" rx="8"/><rect x="40" y="145" width="80" height="40" rx="8"/><rect x="440" y="135" width="80" height="44" rx="8"/><rect x="200" y="320" width="60" height="50" rx="8"/></g>
+        <circle cx="280" cy="208" r="148" fill="#c67139" fill-opacity=".08" stroke="#c67139" stroke-width="2.5" stroke-dasharray="8 8"/>
+        <text x="280" y="82" text-anchor="middle" font-family="Figtree, sans-serif" font-size="15" font-weight="700" fill="#a85a2a">1 km</text>
+        <circle cx="280" cy="208" r="20" fill="#201e1d"/>
+        <path d="M271 211 L280 202 L289 211 M274 209 V217 H286 V209" stroke="#fff" stroke-width="2.2" fill="none" stroke-linejoin="round"/>
+        <circle cx="356" cy="154" r="15" fill="#c67139"/><circle cx="356" cy="154" r="26" fill="none" stroke="#c67139" stroke-width="2" opacity=".5"/>
+        <circle cx="120" cy="322" r="11" fill="#7a8a5e"/>
+      </svg>
+      <span class="tag">Only you see your home</span>
+      <div class="pop" aria-hidden="true">
+        <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 10 L5 4 L9 8 H15 L19 4 V10 A7 7 0 0 1 5 10 Z"/></svg></span>
+        <div><small>Missing 400 m from you</small><b>Grey tabby cat</b><span class="muted">Last seen 2 hours ago</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="how" aria-labelledby="how-title">
+    <h2 id="how-title">How it works</h2>
+    <div class="how-grid">
+      <div class="how-card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><h3>Set your home</h3><p>Drop a pin or type your postcode. It stays private: not on the map, not on listings, not even visible to our moderators.</p></div>
+      <div class="how-card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/><circle cx="12" cy="12" r="2"/></svg><h3>Pick how far</h3><p>1 km for a busy town, 2 or 5 km for villages. Add found pets too if you want to help owners nearby.</p></div>
+      <div class="how-card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><h3>Get the email, take a look</h3><p>A photo, the area and when they went missing. Check your street, your garden and your garage, and share the listing.</p></div>
+    </div>
+  </section>
+
+  <section class="join" id="join" aria-labelledby="join-title">
+    <h2 id="join-title">Become a pet watcher</h2>
+    <p class="muted">Emails go out once a moderator has checked the listing, so you only hear about real pets.</p>
+
+    <div class="pw-card" id="mine" hidden style="margin-bottom:var(--space-4)"></div>
+
+    <form class="join-grid" id="form" novalidate>
+      <div>
+        <div id="home-map" aria-label="Map: tap or drag the pin to your home"></div>
+        <p class="map-note muted" id="map-note">Search for your area, then tap the map or drag the pin onto your home.</p>
+      </div>
+      <div class="pw-card">
+        <div>
+          <label class="lbl" for="where">Postcode or area</label>
+          <div class="row" style="margin-top:6px">
+            <input id="where" type="search" placeholder="e.g. 4040, Germasogeia" autocomplete="postal-code" />
+            <button class="btn btn-secondary" type="button" id="find">Find</button>
+          </div>
+          <p class="small muted" id="where-status" aria-live="polite" style="margin-top:6px"></p>
+          <button class="btn btn-secondary" type="button" id="locate" style="margin-top:4px">Use my location</button>
+        </div>
+        <div>
+          <span class="lbl" id="radius-lbl">How far from home</span>
+          <div class="radii" role="group" aria-labelledby="radius-lbl">
+            <button type="button" data-r="1" aria-pressed="true">1 km</button>
+            <button type="button" data-r="2" aria-pressed="false">2 km</button>
+            <button type="button" data-r="5" aria-pressed="false">5 km</button>
+          </div>
+          <p class="small muted" id="radius-hint" style="margin-top:6px">Best for towns.</p>
+        </div>
+        <label class="check"><input type="checkbox" id="found-alerts" /><span><b>Also tell me about found pets</b><br><span class="muted">Help owners near you get them back. Missing pets are always on.</span></span></label>
+        <div>
+          <label class="lbl" for="email">Your email</label>
+          <input id="email" type="email" autocomplete="email" style="width:100%;box-sizing:border-box;margin-top:6px" />
+        </div>
+        <label class="check"><input type="checkbox" id="consent" /><span>I agree that my email and my home location (rounded to about 100 m) are stored to send me these alerts. Only I can see my home. <a href="privacy.html#watchers">Privacy policy</a></span></label>
+        <div class="msg" id="form-msg" hidden role="status"></div>
+        <button class="btn btn-primary" type="submit" id="save">Become a pet watcher</button>
+        <button class="btn btn-secondary" type="button" id="cancel" hidden>Cancel</button>
+        <p class="small muted">Unsubscribe from any email in one tap. Signed up on another device? Just set it up again here with the same email; the old one is replaced.</p>
+      </div>
+    </form>
+  </section>
+
+  <section class="pair">
+    <div class="lost">
+      <p class="kick">Lost your pet?</p>
+      <h2>Report it, and the pet watchers around you start looking.</h2>
+      <p>Once a moderator checks your listing, the pet watchers near where your pet went missing get an email. You also get a poster and the numbers of the nearest vets.</p>
+      <div class="acts"><a class="btn btn-primary" href="submit.html">Report a missing pet</a><a class="btn btn-secondary" href="submit.html?type=found">I found a pet</a></div>
+    </div>
+    <div class="safe">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+      <h2>Your home stays yours</h2>
+      <p>Only you can see where your home is. Alerts never mention it, and other members never learn who is watching. Change your area or leave any time.</p>
+    </div>
+  </section>
+
+  <section class="closing">
+    <div><h2>You don't need to lose a pet to help find one.</h2><p class="muted">Most pets are found within a few streets of home, by someone who happened to look. Become a pet watcher and be that someone.</p></div>
+    <a class="btn btn-primary" href="#join">Become a pet watcher</a>
+  </section>
+</div>
+
+<footer class="site-foot">
+  <div class="foot-in">
+    <div><b>Find My Pet Cyprus</b><span>Free community website for lost, found and adoptable pets across Cyprus. Every listing is checked by a moderator.</span></div>
+    <nav aria-label="Pets by district"><h2>Pets by district</h2><ul>
+      <li><a href="area/nicosia.html">Nicosia</a></li><li><a href="area/limassol.html">Limassol</a></li><li><a href="area/larnaca.html">Larnaca</a></li>
+      <li><a href="area/paphos.html">Paphos</a></li><li><a href="area/famagusta.html">Famagusta</a></li><li><a href="area/kyrenia.html">Kyrenia</a></li>
+    </ul></nav>
+    <nav aria-label="Site links"><h2>Find My Pet Cyprus</h2><ul>
+      <li><a href="submit.html">Report a missing or found pet</a></li><li><a href="pet-watchers.html">Pet watchers</a></li><li><a href="lost-pet-guide.html">What to do if you lose your pet</a></li><li><a href="found-pet-guide.html">What to do if you find a pet</a></li><li><a href="vets.html">Vets, shelters and rescue groups</a></li><li><a href="supporters.html">Supporters</a></li><li class="support-link" hidden><a href="supporters.html#support" target="_blank" rel="noopener">Support the site</a></li><li><a href="adopt.html">Pets for adoption</a></li>
+      <li><a href="privacy.html">Privacy policy</a></li><li><a href="terms.html">Terms of use</a></li><li><a href="account.html">Your account</a></li>
+    </ul></nav>
+    <p class="foot-note">© 2026 Find My Pet Cyprus · No advertising or tracking cookies · This site does not replace reporting to a vet.</p>
+  </div>
+</footer>
+<div class="studio-band"><div class="studio-in"><span class="studio-dot" aria-hidden="true"></span><span>A community project by</span> <a href="https://www.copacabana.space" target="_blank" rel="noopener">copacabana.space creative studio</a><span class="studio-arr" aria-hidden="true">↗</span></div></div>
+
+<script src="vendor/supabase.js"></script>
+<script src="config.js?v=8"></script>
+<script src="data.js?v=8"></script>
+<script src="api.js?v=13"></script>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var HINTS = { 1: 'Best for towns.', 2: 'Good for the edge of town.', 5: 'For villages, where homes are spread out.' };
+  var radius = 1, pin = null, marker = null, circle = null, map = null, mine = null;
+  var params = new URLSearchParams(location.search);
+
+  function msg(el, text, err){ el.textContent = text; el.className = 'msg' + (err ? ' err' : ''); el.hidden = !text; }
+  function esc(s){ return API.esc ? API.esc(s) : String(s); }
+
+  // ---------- links from emails: confirm / unsubscribe (both need a tap, so link checkers can't act) ----------
+  function linkBox(){
+    var box = $('link-box'), tok = params.get('confirm') || params.get('unsub'), isUnsub = !!params.get('unsub');
+    if (!tok) return;
+    if (!/^[0-9a-f-]{36}$/i.test(tok)) { box.innerHTML = '<div class="msg err">' + t('This link has already been used or has expired.') + '</div>'; box.hidden = false; return; }
+    box.innerHTML = '<div class="pw-card"><h2 style="font-size:24px">' + (isUnsub ? t('Stop pet watcher emails?') : t('Confirm your email')) + '</h2>' +
+      '<p style="margin:0">' + (isUnsub ? t('You will stop getting emails and your home location will be deleted.') : t('Tap the button to start getting emails when a pet goes missing near your home.')) + '</p>' +
+      '<div class="acts"><button class="btn btn-primary" type="button" id="link-go">' + (isUnsub ? t('Unsubscribe') : t('Yes, count me in')) + '</button></div><div class="msg" id="link-msg" hidden></div></div>';
+    box.hidden = false;
+    $('link-go').onclick = function(){
+      var b = this; b.disabled = true;
+      (isUnsub ? API.unsubscribePetWatch(tok) : API.confirmPetWatch(tok)).then(function(r){
+        if (r === 'invalid') return msg($('link-msg'), t('This link has already been used or has expired.'), true);
+        msg($('link-msg'), r === 'removed' ? t('Done. You won’t get any more pet watcher emails, and your home location has been deleted.') : t('You’re now a pet watcher. Thank you for helping pets get home.'));
+        b.hidden = true; history.replaceState(null, '', location.pathname); loadMine();
+      }).catch(function(e){ msg($('link-msg'), e.message, true); b.disabled = false; });
+    };
+  }
+
+  // ---------- map ----------
+  function setPin(lat, lng, zoom){
+    pin = { lat: lat, lng: lng };
+    if (!marker) {
+      marker = L.marker([lat, lng], { draggable: true, keyboard: true, title: t('Your home'), icon: L.divIcon({ className: '', html: '<div class="home-pin"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(map);
+      marker.on('dragend', function(){ var p = marker.getLatLng(); setPin(p.lat, p.lng); });
+      circle = L.circle([lat, lng], { radius: radius * 1000, color: '#c67139', weight: 2, dashArray: '6 6', fillColor: '#c67139', fillOpacity: .08 }).addTo(map);
+    } else { marker.setLatLng([lat, lng]); circle.setLatLng([lat, lng]); }
+    if (zoom) map.setView([lat, lng], zoom);
+    $('map-note').textContent = t('Pin set. Drag it if it isn’t quite on your home.');
+  }
+  function fitCircle(){ if (circle) map.fitBounds(circle.getBounds(), { padding: [20, 20] }); }
+  function initMap(){
+    map = L.map('home-map', { scrollWheelZoom: false }).setView([35.05, 33.2], 8);
+    L.tileLayer(API.TILE_URL, API.TILE_OPTS).addTo(map);
+    map.on('click', function(e){ setPin(e.latlng.lat, e.latlng.lng); });
+  }
+  function find(){
+    var q = $('where').value.trim(); if (!q) return;
+    $('where-status').textContent = t('Looking up…');
+    API.geocode(q).then(function(r){
+      if (!r) { $('where-status').textContent = t('Couldn’t find that. Try a 4-digit postcode or a town name.'); return; }
+      $('where-status').textContent = r.name;
+      setPin(r.lat, r.lng, 15);
+    });
+  }
+  $('find').onclick = find;
+  $('where').addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); find(); } });
+  $('locate').onclick = function(){
+    if (!navigator.geolocation) return;
+    $('where-status').textContent = t('Finding you…');
+    navigator.geolocation.getCurrentPosition(function(p){ $('where-status').textContent = ''; setPin(p.coords.latitude, p.coords.longitude, 16); },
+      function(){ $('where-status').textContent = t('Couldn’t get your location. Type your postcode instead.'); }, { timeout: 10000 });
+  };
+  [].forEach.call(document.querySelectorAll('.radii button'), function(b){
+    b.onclick = function(){
+      radius = Number(b.dataset.r);
+      [].forEach.call(document.querySelectorAll('.radii button'), function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+      $('radius-hint').textContent = t(HINTS[radius]);
+      if (circle) { circle.setRadius(radius * 1000); fitCircle(); }
+    };
+  });
+
+  // ---------- your watch ----------
+  function showMine(w){
+    mine = w;
+    var box = $('mine');
+    if (!w) { box.hidden = true; $('form').hidden = false; $('cancel').hidden = true; $('save').textContent = t('Become a pet watcher'); return; }
+    var state = !w.confirmed_at ? '<span class="pill wait">' + t('Waiting for you to confirm your email') + '</span>'
+              : w.paused ? '<span class="pill wait">' + t('Paused') + '</span>' : '<span class="pill">' + t('Active') + '</span>';
+    box.innerHTML = '<h3 style="font-size:22px">' + t('You’re a pet watcher') + '</h3><div class="status">' + state + '</div>' +
+      '<p style="margin:0">' + t('Watching {km} km around your home', { km: w.radius_km }) + ' · ' + (w.found_alerts ? t('missing and found pets') : t('missing pets')) + ' · ' + esc(w.email) + '</p>' +
+      (!w.confirmed_at ? '<p class="small muted">' + t('We sent you an email with a link. Tap it to start getting alerts. Check your spam folder too.') + '</p>' : '') +
+      '<div class="acts">' +
+        '<button class="btn btn-secondary" type="button" id="w-edit">' + t('Change area or email') + '</button>' +
+        (!w.confirmed_at ? '<button class="btn btn-secondary" type="button" id="w-resend">' + t('Send the email again') + '</button>'
+          : '<button class="btn btn-secondary" type="button" id="w-pause">' + (w.paused ? t('Resume alerts') : t('Pause alerts')) + '</button>') +
+        '<button class="linkish" type="button" id="w-leave">' + t('Stop being a pet watcher') + '</button>' +
+      '</div><div class="msg" id="w-msg" hidden role="status"></div>';
+    box.hidden = false; $('form').hidden = true;
+    $('w-edit').onclick = function(){
+      $('form').hidden = false; $('cancel').hidden = false; $('save').textContent = t('Save changes');
+      $('email').value = w.email; $('found-alerts').checked = !!w.found_alerts; $('consent').checked = true;
+      var b = document.querySelector('.radii button[data-r="' + w.radius_km + '"]'); if (b) b.click();
+      map.invalidateSize(); setPin(w.lat, w.lng); fitCircle();
+      $('form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    if ($('w-resend')) $('w-resend').onclick = function(){ API.resendPetWatch().then(function(r){ msg($('w-msg'), r === 'wait' ? t('We just sent one. Please wait a minute before asking again.') : t('Sent. Check your inbox.')); }); };
+    if ($('w-pause')) $('w-pause').onclick = function(){ API.pausePetWatch(!w.paused).then(loadMine).catch(function(e){ msg($('w-msg'), e.message, true); }); };
+    $('w-leave').onclick = function(){
+      var b = this;
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = t('Tap again to stop and delete your home location'); return; }
+      API.leavePetWatch().then(function(){ showMine(null); msg($('form-msg'), t('Done. You won’t get any more pet watcher emails, and your home location has been deleted.')); }).catch(function(e){ msg($('w-msg'), e.message, true); });
+    };
+  }
+  function loadMine(){ return API.myPetWatch().then(function(w){ showMine(w); }).catch(function(){ showMine(null); }); }
+  $('cancel').onclick = function(){ showMine(mine); };
+
+  $('form').addEventListener('submit', function(e){
+    e.preventDefault();
+    var m = $('form-msg'), email = $('email').value.trim();
+    if (!pin) return msg(m, t('Please set your home on the map first.'), true);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return msg(m, t('Please enter a valid email address.'), true);
+    if (!$('consent').checked) return msg(m, t('Please tick the box to agree, so we can store your details.'), true);
+    $('save').disabled = true; msg(m, t('Saving…'));
+    API.savePetWatch({ lat: pin.lat, lng: pin.lng, radius: radius, found: $('found-alerts').checked, email: email }).then(function(r){
+      $('save').disabled = false; m.hidden = true;
+      var text = r === 'active' ? t('You’re a pet watcher. Thank you for helping pets get home.')
+        : r === 'wait' ? t('We just sent one. Please wait a minute before asking again.')
+        : t('Nearly done: we sent you an email. Tap the link in it to start getting alerts.');
+      return loadMine().then(function(){ if ($('w-msg')) msg($('w-msg'), text); $('mine').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    }).catch(function(err){ $('save').disabled = false; msg(m, err.message, true); });
+  });
+
+  initMap();
+  linkBox();
+  loadMine();
+})();
+</script>
+</body>
+</html>
